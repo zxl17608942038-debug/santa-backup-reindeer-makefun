@@ -1,33 +1,62 @@
 #!/usr/bin/env python3
 """Santa's backup reindeer naming one-liner for the make.fun bounty.
 
-Revision: Greg the understudy has no antlers, one headlamp, and a
-union weather clause with feelings.
+Joke mechanics: Greg the understudy has no antlers, one headlamp, and
+a union card with a weather clause about feelings -- the least
+mythological reindeer on the roster.
 """
+
 import os
 from pathlib import Path
 
+# Finalized entry text; only the code around it gets revised.
 ENTRY = (
     "Meet Greg, Blitzen's understudy: no antlers, one headlamp, and a union "
     "card that says he only flies when the weather is emotionally manageable."
 )
 MAX_CHARS = 160
+OUTPUT_FILENAME = "entry.txt"
+DEFAULT_OUTPUT_DIR = "/output"
+
+
+def normalize(text: str) -> str:
+    """Squeeze repeated whitespace down to single spaces."""
+    return " ".join(text.split())
 
 
 def validate(text: str) -> str:
-    cleaned = " ".join(text.split())
+    """Check non-empty, single-line, and within the character budget."""
+    cleaned = normalize(text)
+    if not cleaned:
+        raise ValueError("entry is empty after whitespace normalization")
     if "\n" in cleaned or "\r" in cleaned:
-        raise ValueError("entry must stay on one line")
-    if not 1 <= len(cleaned) <= MAX_CHARS:
-        raise ValueError(f"entry length {len(cleaned)} outside 1..{MAX_CHARS}")
+        raise ValueError("entry must stay on a single line")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+        raise ValueError("entry contains control characters")
+    if len(cleaned) > MAX_CHARS:
+        raise ValueError(
+            f"entry is {len(cleaned)} chars, over the {MAX_CHARS}-char limit"
+        )
     return cleaned
 
 
-def main() -> None:
-    line = validate(ENTRY)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+def build_entry() -> str:
+    """Assemble the validated final line."""
+    return validate(ENTRY)
+
+
+def write_entry(line: str) -> Path:
+    """Write entry.txt into MAKEFUN_OUTPUT_DIR and return its path."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUTPUT_DIR))
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(line + "\n", encoding="utf-8")
+    target = out_dir / OUTPUT_FILENAME
+    target.write_text(line + "\n", encoding="utf-8")
+    return target
+
+
+def main() -> None:
+    line = build_entry()
+    write_entry(line)
     print(line)
 
 
